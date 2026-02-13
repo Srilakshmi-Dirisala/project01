@@ -16,6 +16,14 @@ const registerSchema = new mongoose.Schema({
         type: String,
         required: true
     },
+
+    // ✅ Role Field Added
+    role: {
+        type: String,
+        enum: ['admin', 'superAdmin'],
+        default: 'admin'
+    },
+
     resetOtp: {
         type: Number,
         default: null
@@ -30,5 +38,4 @@ const registerSchema = new mongoose.Schema({
     }
 });
 
-const registerModel = mongoose.model('Register', registerSchema);
-module.exports = registerModel;
+module.exports = mongoose.model('Register', registerSchema);

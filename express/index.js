@@ -4,7 +4,7 @@ const cors = require('cors');
 const { endpoint } = require('../config');
 const authRoutes = require('../src/routes/auth.routes');
 const profileDataRoutes = require('../src/routes/profileData.routes');
-
+const complianceDocument = require('../src/routes/complianeDocus.routes');
 module.exports = () => {
     const app = express();
 
@@ -42,6 +42,7 @@ app.use("/uploads", express.static("uploads"));
     });
 
     app.use(endpoint, authRoutes);
-    app.use(endpoint,profileDataRoutes)
+    app.use(endpoint,profileDataRoutes);
+    app.use(endpoint,complianceDocument);
     return app;
 };

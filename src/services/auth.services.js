@@ -38,8 +38,17 @@ const loginServices = async (req) => {
         }
 
         // Generate JWT token
+        // const token = jwt.sign(
+        //     { userId: user._id, email: user.email },
+        //     process.env.TOKEN_KEY,
+        //     { expiresIn: "1h" }
+        // );
         const token = jwt.sign(
-            { userId: user._id, email: user.email },
+            {
+                userId: user._id,
+                email: user.email,
+                role: user.role   //  include role
+            },
             process.env.TOKEN_KEY,
             { expiresIn: "1h" }
         );
@@ -50,6 +59,7 @@ const loginServices = async (req) => {
             data: {
                 token,
                 email: user.email,
+                role: user.role,
                 userId: user._id
             }
         };
@@ -63,12 +73,10 @@ const loginServices = async (req) => {
         };
     }
 };
-
 const registerServices = async (req) => {
     try {
-        const { email, password } = req.body;
+        const { email, password, role } = req.body;
 
-        // Validate input
         if (!email || !password) {
             return {
                 status: 400,
@@ -77,7 +85,6 @@ const registerServices = async (req) => {
             };
         }
 
-        // Check if user already exists
         const existingUser = await registerModel.findOne({ email });
         if (existingUser) {
             return {
@@ -87,13 +94,15 @@ const registerServices = async (req) => {
             };
         }
 
-        // Hash password
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Create and save user
+        // Default role = admin
+        const userRole = role === "superAdmin" ? "superAdmin" : "admin";
+
         const user = new registerModel({
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            role: userRole
         });
 
         const savedUser = await user.save();
@@ -103,6 +112,7 @@ const registerServices = async (req) => {
             message: "Sign up successful",
             data: {
                 email: savedUser.email,
+                role: savedUser.role,
                 userId: savedUser._id
             }
         };
@@ -116,6 +126,7 @@ const registerServices = async (req) => {
         };
     }
 };
+
 const forgetPasswordServices = async (req) => {
     try {
         const { email } = req.body;
@@ -155,7 +166,7 @@ const forgetPasswordServices = async (req) => {
             message: "OTP sent successfully",
             data: {
                 email,
-                otp  
+                otp
             }
         };
 
@@ -231,5 +242,5 @@ const resetPasswordServices = async (req) => {
 };
 
 module.exports = {
-    loginServices, registerServices, forgetPasswordServices, resetPasswordServices    
+    loginServices, registerServices, forgetPasswordServices, resetPasswordServices
 }
