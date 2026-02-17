@@ -1,6 +1,6 @@
 var express = require("express");
 var router = express.Router();
-
+const authMiddleware = require("../../middlewares/authMiddleware");
 const upload = require("../../middlewares/upload");
 const {
   createProfileDataController,
@@ -20,6 +20,11 @@ router.post(
   updateProfileDataController
 );
 
-router.post("/getProfileData", getProfileDataController);
+router.post(
+  "/getProfileData",
+  authMiddleware,
+  getProfileDataController
+);
+
 
 module.exports = router;

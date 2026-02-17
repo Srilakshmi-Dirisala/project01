@@ -3,6 +3,7 @@ const Clinic = require("../models/profileData.model");
 const createClinicService = async (req) => {
   try {
     const {
+      userId,
       clinicName,
       email,
       phone,
@@ -16,6 +17,7 @@ const createClinicService = async (req) => {
     } = req.body;
 
     if (
+      !userId ||
       !clinicName ||
       !email ||
       !phone ||
@@ -46,6 +48,7 @@ const createClinicService = async (req) => {
       : null;
 
     const clinic = await Clinic.create({
+      userId,
       clinicName,
       email,
       phone,
@@ -126,24 +129,36 @@ const updateClinicService = async (req) => {
       data: []
     };
   }
-};
-const getClinicService = async (req) => {
+};const getClinicService = async (req) => {
   try {
-    const { clinicId } = req.body;
 
-    const clinic = await Clinic.findById(clinicId).lean();
-    if (!clinic) {
+    let clinics;
+    console.log("req.user.role",req.user.role);
+    
+    if (req.user.role === "superAdmin") {
+      clinics = await Clinic.find().lean();
+
+      return {
+        status: 200,
+        message: "All clinics fetched successfully",
+        data: clinics
+      };
+    }
+
+    clinics = await Clinic.find({ userId: req.user.id }).lean();
+
+    if (!clinics || clinics.length === 0) {
       return {
         status: 404,
-        message: "Clinic not found",
+        message: "No clinic found for this user",
         data: []
       };
     }
 
     return {
       status: 200,
-      message: "Clinic details fetched successfully",
-      data: clinic
+      message: "Clinic fetched successfully",
+      data: clinics
     };
 
   } catch (error) {
@@ -155,6 +170,7 @@ const getClinicService = async (req) => {
     };
   }
 };
+
 
 module.exports = {
   createClinicService,
