@@ -147,6 +147,7 @@ const updateClinicService = async (req) => {
 
     clinics = await Clinic.find({ userId: req.user.id }).lean();
 
+    
     if (!clinics || clinics.length === 0) {
       return {
         status: 404,
