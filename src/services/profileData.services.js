@@ -145,8 +145,11 @@ const updateClinicService = async (req) => {
       };
     }
 
-    clinics = await Clinic.find({ userId: req.user.id }).lean();
-
+    clinics = await Clinic.find({ userId: req.user.userId }).lean();
+    console.log("req.user.userId for clinic fetch:", req.user.userId);
+    
+   console.log("Clinics for user:", clinics);
+   
     
     if (!clinics || clinics.length === 0) {
       return {

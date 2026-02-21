@@ -5,6 +5,7 @@ const { endpoint } = require('../config');
 const authRoutes = require('../src/routes/auth.routes');
 const profileDataRoutes = require('../src/routes/profileData.routes');
 const complianceDocument = require('../src/routes/complianeDocus.routes');
+const dashBoardRoutes = require('../src/routes/dashBoard.routes');
 module.exports = () => {
     const app = express();
 
@@ -44,5 +45,6 @@ app.use("/uploads", express.static("uploads"));
     app.use(endpoint, authRoutes);
     app.use(endpoint,profileDataRoutes);
     app.use(endpoint,complianceDocument);
+    app.use(endpoint,dashBoardRoutes);
     return app;
 };
