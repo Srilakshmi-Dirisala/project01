@@ -96,9 +96,8 @@ const registerServices = async (req) => {
 
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        // Default role = admin
-        const userRole = role === "superAdmin" ? "superAdmin" : "admin";
-
+        const allowedRoles = ["admin", "superAdmin", "clinic"];
+const userRole = allowedRoles.includes(role) ? role : "clinic";
         const user = new registerModel({
             email,
             password: hashedPassword,

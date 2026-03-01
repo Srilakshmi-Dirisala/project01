@@ -17,12 +17,11 @@ const registerSchema = new mongoose.Schema({
         required: true
     },
 
-    // ✅ Role Field Added
-    role: {
-        type: String,
-        enum: ['admin', 'superAdmin'],
-        default: 'admin'
-    },
+   role: {
+    type: String,
+    enum: ['admin', 'superAdmin', 'clinic'],   
+    default: 'clinic'
+},
 
     resetOtp: {
         type: Number,
