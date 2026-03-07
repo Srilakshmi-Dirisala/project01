@@ -13,7 +13,7 @@ const staffSchema = new mongoose.Schema(
       required: true
     },
     proofDocument: {
-      type: String, // file path / URL
+      type: String,
       default: null
     }
   },
@@ -24,10 +24,24 @@ const clinicSchema = new mongoose.Schema(
   {
     userId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: "User",
+      ref: "Register", // better reference
       required: true,
       unique: true
     },
+
+    // ✅ Admin who manages this clinic
+    adminUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Register",
+      default: null
+    },
+
+    // ✅ status for approval
+    status: {
+      type: Number,
+      default: 0 // 0 = pending, 1 = active
+    },
+
     clinicName: {
       type: String,
       required: true,

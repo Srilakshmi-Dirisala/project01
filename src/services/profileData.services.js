@@ -129,13 +129,20 @@ const updateClinicService = async (req) => {
       data: []
     };
   }
-};const getClinicService = async (req) => {
+};
+
+const getClinicService = async (req) => {
   try {
 
     let clinics;
-    console.log("req.user.role",req.user.role);
-    
-    if (req.user.role === "superAdmin") {
+    const role = req.user.role;
+    const userId = req.user.userId;
+
+    console.log("req.user.role", role);
+    console.log("req.user.userId", userId);
+
+    // ✅ Super Admin → All clinics
+    if (role === "superAdmin") {
       clinics = await Clinic.find().lean();
 
       return {
@@ -145,28 +152,57 @@ const updateClinicService = async (req) => {
       };
     }
 
-    clinics = await Clinic.find({ userId: req.user.userId }).lean();
-    console.log("req.user.userId for clinic fetch:", req.user.userId);
-    
-   console.log("Clinics for user:", clinics);
-   
-    
-    if (!clinics || clinics.length === 0) {
+    // ✅ Admin → clinics assigned to them
+    if (role === "admin") {
+      clinics = await Clinic.find({
+        adminUserId: userId,
+        status: 1
+      }).lean();
+
+      if (!clinics || clinics.length === 0) {
+        return {
+          status: 404,
+          message: "No clinics found for this admin",
+          data: []
+        };
+      }
+
       return {
-        status: 404,
-        message: "No clinic found for this user",
-        data: []
+        status: 200,
+        message: "Clinics fetched successfully",
+        data: clinics
+      };
+    }
+
+    // ✅ Clinic → their own clinic
+    if (role === "clinic") {
+      clinics = await Clinic.find({ userId: userId }).lean();
+
+      if (!clinics || clinics.length === 0) {
+        return {
+          status: 404,
+          message: "No clinic found for this user",
+          data: []
+        };
+      }
+
+      return {
+        status: 200,
+        message: "Clinic fetched successfully",
+        data: clinics
       };
     }
 
     return {
-      status: 200,
-      message: "Clinic fetched successfully",
-      data: clinics
+      status: 403,
+      message: "Unauthorized access",
+      data: []
     };
 
   } catch (error) {
+
     console.error("Get Clinic Error:", error);
+
     return {
       status: 500,
       message: "Internal server error",

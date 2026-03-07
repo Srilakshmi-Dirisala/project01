@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const ComplianceDocument = require("../models/complianeDocus.models");
 const Register = require("../models/auth.models"); // ✅ add this
+const Clinic = require("../models/profileData.model");
 
 const getDashBoardDocumentService = async (req) => {
   try {
@@ -17,7 +18,7 @@ const getDashBoardDocumentService = async (req) => {
     }
 
     // ✅ Admin → only their docs
-    else if (role === "admin") {
+    else if (role === "clinic") {
       if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
         return {
           status: 400,
@@ -119,6 +120,64 @@ const getDashBoardDocumentService = async (req) => {
   }
 };
 
+const addBranchNameService = async (req) => {
+  try {
+
+    const { email, branchName, branchAddress, phoneNumber, adminUserId } = req.body;
+
+    if (!email) {
+      return {
+        status: 400,
+        message: "Email is required",
+        data: []
+      };
+    }
+
+    // find clinic user
+    const existingUser = await Clinic.findOne({ email });
+
+    if (!existingUser || existingUser.role == "clinic") {
+      return {
+        status: 404,
+        message: "Clinic not found",
+        data: []
+      };
+    }
+
+    // prepare update object
+    const updateData = {};
+
+    if (branchName) updateData.branchName = branchName;
+    if (branchAddress) updateData.branchAddress = branchAddress;
+    if (phoneNumber) updateData.phoneNumber = phoneNumber;
+    if (adminUserId) updateData.adminUserId = adminUserId;
+
+    // always mark status active
+    updateData.status = 1;
+
+    const updatedUser = await Clinic.findOneAndUpdate(
+      { email },
+      updateData,
+      { new: true }
+    ).select("-password -resetOtp -otpExpiry");
+
+    return {
+      status: 200,
+      message: "Clinic details updated successfully",
+      data: updatedUser
+    };
+
+  } catch (error) {
+
+    console.error("Add Branch Error:", error);
+
+    return {
+      status: 500,
+      message: "Internal server error",
+      data: []
+    };
+  }
+};
 module.exports = {
-  getDashBoardDocumentService
+  getDashBoardDocumentService,addBranchNameService
 };
