@@ -2,9 +2,9 @@ const mongoose = require("mongoose");
 const ComplianceDocument = require("../models/complianeDocus.models");
 const Register = require("../models/auth.models"); // ✅ add this
 const Clinic = require("../models/profileData.model");
-
 const getDashBoardDocumentService = async (req) => {
   try {
+
     console.log("Request received:", req.user);
 
     const role = req.user?.role;
@@ -12,13 +12,14 @@ const getDashBoardDocumentService = async (req) => {
 
     let query = {};
 
-    // ✅ Super Admin → all docs
+    // ✅ Super Admin → all documents
     if (role === "superAdmin") {
       query = {};
     }
 
-    // ✅ Admin → only their docs
+    // ✅ Clinic → only their documents
     else if (role === "clinic") {
+
       if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
         return {
           status: 400,
@@ -30,6 +31,21 @@ const getDashBoardDocumentService = async (req) => {
       query = { userId: new mongoose.Types.ObjectId(userId) };
     }
 
+    // ✅ Admin → documents of clinics assigned to them
+   else if (role === "admin") {
+
+  const clinics = await Clinic.find({
+    adminUserId: userId,
+    status: 1
+  }).select("userId");
+
+  // get userIds of clinics
+  const clinicUserIds = clinics.map(c => c.userId);
+
+  query = {
+    userId: { $in: clinicUserIds }
+  };
+}
     else {
       return {
         status: 403,
@@ -85,7 +101,9 @@ const getDashBoardDocumentService = async (req) => {
     let totalOrganizations = undefined;
 
     if (role === "superAdmin") {
+
       totalDocuments = await ComplianceDocument.countDocuments();
+
       totalOrganizations = await Register.countDocuments({
         role: { $ne: "superAdmin" }
       });
@@ -99,8 +117,7 @@ const getDashBoardDocumentService = async (req) => {
           activeDocuments: activeCount,
           expiringSoon: expiringSoonCount,
           criticalExpired: expiredCount,
-          totalDocuments:totalDocuments,
-          // ✅ include only for superAdmin
+
           ...(role === "superAdmin" && {
             totalDocuments,
             totalOrganizations
@@ -111,7 +128,9 @@ const getDashBoardDocumentService = async (req) => {
     };
 
   } catch (error) {
+
     console.error("Get Documents Error:", error);
+
     return {
       status: 500,
       message: "Internal server error",
