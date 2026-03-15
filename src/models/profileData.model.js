@@ -29,14 +29,14 @@ const clinicSchema = new mongoose.Schema(
       unique: true
     },
 
-    // ✅ Admin who manages this clinic
+    // Admin who manages this clinic
     adminUserId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Register",
       default: null
     },
 
-    // ✅ status for approval
+    //  status for approval
     status: {
       type: Number,
       default: 0 // 0 = pending, 1 = active

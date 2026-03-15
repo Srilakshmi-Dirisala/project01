@@ -1,11 +1,10 @@
-const Clinic = require("../models/profileData.model");
-
+const Register = require("../models/auth.models");
 const createClinicService = async (req) => {
   try {
+
     const {
       userId,
       clinicName,
-      email,
       phone,
       yearEstablished,
       location,
@@ -19,7 +18,6 @@ const createClinicService = async (req) => {
     if (
       !userId ||
       !clinicName ||
-      !email ||
       !phone ||
       !yearEstablished ||
       !location ||
@@ -34,11 +32,20 @@ const createClinicService = async (req) => {
       };
     }
 
-    const existingClinic = await Clinic.findOne({ email });
-    if (existingClinic) {
+    const user = await Register.findById(userId);
+
+    if (!user) {
       return {
-        status: 409,
-        message: "Clinic already registered with this email",
+        status: 404,
+        message: "User not found",
+        data: []
+      };
+    }
+
+    if (user.role !== "clinic") {
+      return {
+        status: 403,
+        message: "User is not a clinic",
         data: []
       };
     }
@@ -47,10 +54,8 @@ const createClinicService = async (req) => {
       ? `uploads/proofs/${req.file.filename}`
       : null;
 
-    const clinic = await Clinic.create({
-      userId,
+    const updateData = {
       clinicName,
-      email,
       phone,
       yearEstablished,
       location,
@@ -64,16 +69,24 @@ const createClinicService = async (req) => {
           proofDocument
         }
       ]
-    });
+    };
+
+    await Register.findByIdAndUpdate(userId, updateData);
+
+    // Fetch again without password
+    const clinic = await Register.findById(userId)
+      .select("-password -resetOtp -otpExpiry");
 
     return {
-      status: 201,
-      message: "Clinic registered successfully",
+      status: 200,
+      message: "Clinic profile created successfully",
       data: clinic
     };
 
   } catch (error) {
+
     console.error("Create Clinic Error:", error);
+
     return {
       status: 500,
       message: "Internal server error",
@@ -81,13 +94,14 @@ const createClinicService = async (req) => {
     };
   }
 };
-
-
 const updateClinicService = async (req) => {
+
   try {
+
     const { clinicId } = req.body;
 
-    const clinic = await Clinic.findById(clinicId);
+    const clinic = await Register.findById(clinicId);
+
     if (!clinic) {
       return {
         status: 404,
@@ -108,9 +122,16 @@ const updateClinicService = async (req) => {
     if (req.body.state) clinic.state = req.body.state;
 
     if (clinic.staff.length > 0) {
-      if (req.body.staffName) clinic.staff[0].name = req.body.staffName;
-      if (req.body.qualification) clinic.staff[0].qualification = req.body.qualification;
-      if (proofDocument) clinic.staff[0].proofDocument = proofDocument;
+
+      if (req.body.staffName)
+        clinic.staff[0].name = req.body.staffName;
+
+      if (req.body.qualification)
+        clinic.staff[0].qualification = req.body.qualification;
+
+      if (proofDocument)
+        clinic.staff[0].proofDocument = proofDocument;
+
     }
 
     await clinic.save();
@@ -122,7 +143,9 @@ const updateClinicService = async (req) => {
     };
 
   } catch (error) {
+
     console.error("Update Clinic Error:", error);
+
     return {
       status: 500,
       message: "Internal server error",
@@ -130,20 +153,20 @@ const updateClinicService = async (req) => {
     };
   }
 };
-
 const getClinicService = async (req) => {
+
   try {
 
-    let clinics;
     const role = req.user.role;
     const userId = req.user.userId;
 
-    console.log("req.user.role", role);
-    console.log("req.user.userId", userId);
+    let clinics;
 
-    // ✅ Super Admin → All clinics
     if (role === "superAdmin") {
-      clinics = await Clinic.find().lean();
+
+      clinics = await Register.find({
+        role: "clinic"
+      }).lean();
 
       return {
         status: 200,
@@ -152,20 +175,13 @@ const getClinicService = async (req) => {
       };
     }
 
-    // ✅ Admin → clinics assigned to them
     if (role === "admin") {
-      clinics = await Clinic.find({
+
+      clinics = await Register.find({
+        role: "clinic",
         adminUserId: userId,
         status: 1
       }).lean();
-
-      if (!clinics || clinics.length === 0) {
-        return {
-          status: 404,
-          message: "No clinics found for this admin",
-          data: []
-        };
-      }
 
       return {
         status: 200,
@@ -174,17 +190,13 @@ const getClinicService = async (req) => {
       };
     }
 
-    // ✅ Clinic → their own clinic
     if (role === "clinic") {
-      clinics = await Clinic.find({ userId: userId }).lean();
 
-      if (!clinics || clinics.length === 0) {
-        return {
-          status: 404,
-          message: "No clinic found for this user",
-          data: []
-        };
-      }
+      clinics = await Register.find({
+        _id: userId
+      })
+      .select("-password -resetOtp -otpExpiry")
+      .lean();
 
       return {
         status: 200,
@@ -210,7 +222,6 @@ const getClinicService = async (req) => {
     };
   }
 };
-
 
 module.exports = {
   createClinicService,

@@ -1,7 +1,9 @@
 const mongoose = require("mongoose");
 const ComplianceDocument = require("../models/complianeDocus.models");
-const Register = require("../models/auth.models"); // ✅ add this
+const Register = require("../models/auth.models");
 const Clinic = require("../models/profileData.model");
+const sendMail = require("../../utilis/sendMail");
+const bcrypt = require("bcryptjs");
 const getDashBoardDocumentService = async (req) => {
   try {
 
@@ -12,12 +14,12 @@ const getDashBoardDocumentService = async (req) => {
 
     let query = {};
 
-    // ✅ Super Admin → all documents
+    //  Super Admin → all documents
     if (role === "superAdmin") {
       query = {};
     }
 
-    // ✅ Clinic → only their documents
+    //  Clinic → only their documents
     else if (role === "clinic") {
 
       if (!userId || !mongoose.Types.ObjectId.isValid(userId)) {
@@ -31,7 +33,7 @@ const getDashBoardDocumentService = async (req) => {
       query = { userId: new mongoose.Types.ObjectId(userId) };
     }
 
-    // ✅ Admin → documents of clinics assigned to them
+    //  Admin → documents of clinics assigned to them
    else if (role === "admin") {
 
   const clinics = await Clinic.find({
@@ -139,6 +141,7 @@ const getDashBoardDocumentService = async (req) => {
   }
 };
 
+
 const addBranchNameService = async (req) => {
   try {
 
@@ -152,10 +155,10 @@ const addBranchNameService = async (req) => {
       };
     }
 
-    // find clinic user
-    const existingUser = await Clinic.findOne({ email });
+    // find clinic
+    const clinic = await Register.findOne({ email });
 
-    if (!existingUser || existingUser.role == "clinic") {
+    if (!clinic || clinic.role !== "clinic") {
       return {
         status: 404,
         message: "Clinic not found",
@@ -163,27 +166,47 @@ const addBranchNameService = async (req) => {
       };
     }
 
-    // prepare update object
-    const updateData = {};
+    // generate password
+    const generatedPassword = Math.random().toString(36).slice(-8);
 
-    if (branchName) updateData.branchName = branchName;
-    if (branchAddress) updateData.branchAddress = branchAddress;
-    if (phoneNumber) updateData.phoneNumber = phoneNumber;
-    if (adminUserId) updateData.adminUserId = adminUserId;
+    const hashedPassword = await bcrypt.hash(generatedPassword, 10);
 
-    // always mark status active
-    updateData.status = 1;
+    const updateData = {
+      branchName,
+      address: branchAddress,
+      phone: phoneNumber,
+      adminUserId,
+      password: hashedPassword,
+      status: 1
+    };
 
-    const updatedUser = await Clinic.findOneAndUpdate(
+    const updatedClinic = await Register.findOneAndUpdate(
       { email },
       updateData,
       { new: true }
     ).select("-password -resetOtp -otpExpiry");
 
+    // email template
+    const emailHtml = `
+      <h3>Clinic Login Credentials</h3>
+      <p>Your clinic has been approved.</p>
+
+      <p><b>Email:</b> ${email}</p>
+      <p><b>Password:</b> ${generatedPassword}</p>
+
+      <p>Please login and change your password after first login.</p>
+    `;
+
+    await sendMail(
+      email,
+      "Clinic Login Credentials",
+      emailHtml
+    );
+
     return {
       status: 200,
-      message: "Clinic details updated successfully",
-      data: updatedUser
+      message: "Clinic approved and credentials sent successfully",
+      data: updatedClinic
     };
 
   } catch (error) {
@@ -197,6 +220,7 @@ const addBranchNameService = async (req) => {
     };
   }
 };
+
 module.exports = {
   getDashBoardDocumentService,addBranchNameService
 };
