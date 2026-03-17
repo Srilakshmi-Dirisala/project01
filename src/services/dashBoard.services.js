@@ -4,6 +4,7 @@ const Register = require("../models/auth.models");
 const Clinic = require("../models/profileData.model");
 const sendMail = require("../../utilis/sendMail");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
 const getDashBoardDocumentService = async (req) => {
   try {
 
@@ -141,7 +142,6 @@ const getDashBoardDocumentService = async (req) => {
   }
 };
 
-
 const addBranchNameService = async (req) => {
   try {
 
@@ -155,41 +155,50 @@ const addBranchNameService = async (req) => {
       };
     }
 
-    // find clinic
-    const clinic = await Register.findOne({ email });
+    // check if already exists (avoid duplicate users)
+    const existingUser = await Register.findOne({ email });
 
-    if (!clinic || clinic.role !== "clinic") {
+    if (existingUser) {
       return {
-        status: 404,
-        message: "Clinic not found",
+        status: 400,
+        message: "Clinic already registered with this email",
         data: []
       };
     }
 
-    // generate password
-    const generatedPassword = Math.random().toString(36).slice(-8);
+    // generate secure password
+    const generatedPassword = crypto.randomBytes(4).toString("hex");
 
     const hashedPassword = await bcrypt.hash(generatedPassword, 10);
 
-    const updateData = {
+    // create new clinic user
+    const newClinic = await Register.create({
+      email,
+      role: "clinic",
       branchName,
       address: branchAddress,
       phone: phoneNumber,
       adminUserId,
       password: hashedPassword,
       status: 1
-    };
+    });
 
-    const updatedClinic = await Register.findOneAndUpdate(
-      { email },
-      updateData,
-      { new: true }
-    ).select("-password -resetOtp -otpExpiry");
+    // remove sensitive fields from response
+    const responseData = {
+      _id: newClinic._id,
+      email: newClinic.email,
+      role: newClinic.role,
+      branchName: newClinic.branchName,
+      address: newClinic.address,
+      phone: newClinic.phone,
+      status: newClinic.status,
+      adminUserId: newClinic.adminUserId
+    };
 
     // email template
     const emailHtml = `
       <h3>Clinic Login Credentials</h3>
-      <p>Your clinic has been approved.</p>
+      <p>Your clinic has been successfully registered.</p>
 
       <p><b>Email:</b> ${email}</p>
       <p><b>Password:</b> ${generatedPassword}</p>
@@ -205,8 +214,8 @@ const addBranchNameService = async (req) => {
 
     return {
       status: 200,
-      message: "Clinic approved and credentials sent successfully",
-      data: updatedClinic
+      message: "Clinic registered and credentials sent successfully",
+      data: responseData
     };
 
   } catch (error) {
