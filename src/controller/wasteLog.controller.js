@@ -2,7 +2,8 @@ const {
   addWasteLogService,
   getWasteLogService,
   updateWasteLogService,
-  deleteWasteLogService
+  deleteWasteLogService,
+  getYearAndMonthWiseWasteLogsService
 } = require("../services/wasteLog.services");
 
 const { callService } = require("./callServices");
@@ -15,6 +16,9 @@ const getWasteLogController = async (req, res) => {
   callService(getWasteLogService, req, res);
 };
 
+const getYearAndMonthWiseWasteLogsController = async (req, res) => {
+  callService(getYearAndMonthWiseWasteLogsService, req, res);
+};
 const updateWasteLogController = async (req, res) => {
   callService(updateWasteLogService, req, res);
 };
@@ -27,5 +31,6 @@ module.exports = {
   addWasteLogController,
   getWasteLogController,
   updateWasteLogController,
-  deleteWasteLogController
+  deleteWasteLogController,
+  getYearAndMonthWiseWasteLogsController
 };

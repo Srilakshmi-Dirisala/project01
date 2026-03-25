@@ -5,7 +5,8 @@ const {
   addWasteLogController,
   getWasteLogController,
   updateWasteLogController,
-  deleteWasteLogController
+  deleteWasteLogController,
+  getYearAndMonthWiseWasteLogsController
 } = require("../controller/wasteLog.controller");
 
 const authMiddleware = require("../../middlewares/authMiddleware");
@@ -20,6 +21,11 @@ router.get(
   "/getWasteLogs",
   authMiddleware,
   getWasteLogController
+);
+router.get(
+  "/getYearAndMonthWiseWasteLogs",
+  authMiddleware,
+  getYearAndMonthWiseWasteLogsController
 );
 
 router.put(

@@ -91,7 +91,67 @@ const getWasteLogService = async (req) => {
   }
 };
 
+const getYearAndMonthWiseWasteLogsService = async (req) => {
+  try {
+    const userId = req.user?.userId;
 
+    const logs = await WasteLog.find({ userId })
+      .sort({ createdAt: -1 });
+
+    const result = [];
+
+    logs.forEach((log) => {
+      const date = new Date(log.createdAt);
+      const year = date.getFullYear();
+      const month = date.getMonth() + 1;
+
+      // Find or create year
+      let yearObj = result.find(y => y.year === year);
+      if (!yearObj) {
+        yearObj = {
+          year: year,
+          months: []
+        };
+        result.push(yearObj);
+      }
+
+      // Find or create month inside year
+      let monthObj = yearObj.months.find(m => m.month === month);
+      if (!monthObj) {
+        monthObj = {
+          month: month,
+          logs: []
+        };
+        yearObj.months.push(monthObj);
+      }
+
+      // Push log
+      monthObj.logs.push({
+        sNo: monthObj.logs.length + 1,
+        wasteLogId: log._id,
+        wasteCategory: log.wasteCategory,
+        quantity: log.quantity + "kg",
+        department: log.department,
+        uploadDate: log.createdAt
+      });
+    });
+
+    return {
+      status: 200,
+      message: "Waste logs (year & month wise) fetched successfully",
+      data: result
+    };
+
+  } catch (error) {
+    console.error("Get Waste Logs Error:", error);
+
+    return {
+      status: 500,
+      message: "Internal server error",
+      data: []
+    };
+  }
+};
 // UPDATE WASTE LOG
 const updateWasteLogService = async (req) => {
 
@@ -171,5 +231,6 @@ module.exports = {
   addWasteLogService,
   getWasteLogService,
   updateWasteLogService,
-  deleteWasteLogService
+  deleteWasteLogService,
+  getYearAndMonthWiseWasteLogsService
 };
