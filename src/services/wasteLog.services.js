@@ -1,11 +1,13 @@
 const mongoose = require("mongoose");
 const WasteLog = require("../models/wasteLog.models");
+const QRCode = require("qrcode");
+const moment = require("moment");
+const cloudinary = require("../../utilis/cloudinary");
 
 
-// ADD WASTE LOG
+// ADD WASTE LOG WITH QR
 const addWasteLogService = async (req) => {
   try {
-
     const userId = req.user?.userId;
 
     const {
@@ -25,6 +27,24 @@ const addWasteLogService = async (req) => {
       };
     }
 
+    //  Step 1: Generate Date
+    const today = moment().format("YYYYMMDD");
+
+    //  Step 2: Count today's records
+    const startOfDay = moment().startOf("day").toDate();
+    const endOfDay = moment().endOf("day").toDate();
+
+    const count = await WasteLog.countDocuments({
+      createdAt: { $gte: startOfDay, $lte: endOfDay }
+    });
+
+    //  Step 3: Sequence (001, 002...)
+    const sequence = String(count + 1).padStart(3, "0");
+
+    //  Step 4: Create QR text
+    const qrCodeText = `QR-WL-${sequence}-${today}`;
+
+    //  Step 5: Create waste log first
     const newWaste = await WasteLog.create({
       userId,
       wasteCategory,
@@ -32,8 +52,21 @@ const addWasteLogService = async (req) => {
       department,
       wasteCollectionAgency,
       vendorCollected,
-      dateOfGeneration
+      dateOfGeneration,
+      qrCodeText
     });
+
+    //  Step 6: Generate QR image
+    const qrBase64 = await QRCode.toDataURL(qrCodeText);
+
+    //  Step 7: Upload to Cloudinary
+    const uploadResponse = await cloudinary.uploader.upload(qrBase64, {
+      folder: "waste_qr_codes"
+    });
+
+    //  Step 8: Save QR URL
+    newWaste.qrCodeUrl = uploadResponse.secure_url;
+    await newWaste.save();
 
     return {
       status: 201,
@@ -42,7 +75,6 @@ const addWasteLogService = async (req) => {
     };
 
   } catch (error) {
-
     console.error("Add Waste Log Error:", error);
 
     return {
@@ -52,6 +84,7 @@ const addWasteLogService = async (req) => {
     };
   }
 };
+
 
 
 // GET WASTE LOGS
@@ -70,7 +103,12 @@ const getWasteLogService = async (req) => {
       wasteCategory: log.wasteCategory,
       quantity: log.quantity + "kg",
       department: log.department,
-      uploadDate: log.createdAt
+      uploadDate: log.createdAt,
+      dateOfGeneration: log.dateOfGeneration,
+      qrCodeUrl: log.qrCodeUrl,
+      qrCodeText: log.qrCodeText,
+      vendorCollected: log.vendorCollected,
+      wasteCollectionAgency: log.wasteCollectionAgency
     }));
 
     return {
@@ -132,7 +170,12 @@ const getYearAndMonthWiseWasteLogsService = async (req) => {
         wasteCategory: log.wasteCategory,
         quantity: log.quantity + "kg",
         department: log.department,
-        uploadDate: log.createdAt
+        uploadDate: log.createdAt,
+         dateOfGeneration: log.dateOfGeneration,
+      qrCodeUrl: log.qrCodeUrl,
+      qrCodeText: log.qrCodeText,
+      vendorCollected: log.vendorCollected,
+      wasteCollectionAgency: log.wasteCollectionAgency
       });
     });
 

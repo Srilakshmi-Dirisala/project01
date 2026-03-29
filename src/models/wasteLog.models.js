@@ -43,9 +43,18 @@ const wasteLogSchema = new mongoose.Schema(
     dateOfGeneration: {
       type: Date,
       required: true
+    },
+      qrCodeText: {
+      type: String,
+      unique: true
+    },
+
+    qrCodeUrl: {
+      type: String
     }
 
   },
+
   { timestamps: true }
 );
 

@@ -52,6 +52,7 @@ const loginServices = async (req) => {
             process.env.TOKEN_KEY,
             { expiresIn: "1h" }
         );
+console.log("userName",user.name);
 
         return {
             status: 200,
@@ -60,7 +61,8 @@ const loginServices = async (req) => {
                 token,
                 email: user.email,
                 role: user.role,
-                userId: user._id
+                userId: user._id,
+                name: user.name
             }
         };
 
