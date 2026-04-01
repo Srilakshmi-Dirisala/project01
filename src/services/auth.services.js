@@ -62,7 +62,8 @@ console.log("userName",user.name);
                 email: user.email,
                 role: user.role,
                 userId: user._id,
-                name: user.name
+                name: user.name,
+                adminUserId: user.adminUserId
             }
         };
 
