@@ -145,7 +145,7 @@ const getDashBoardDocumentService = async (req) => {
 const addBranchNameService = async (req) => {
   try {
 
-    const { email, branchName, branchAddress, phoneNumber, adminUserId } = req.body;
+    const { email, branchName, branchAddress, phoneNumber, adminUserId ,noOfStaff, branchCode} = req.body;
 
     if (!email) {
       return {
@@ -180,7 +180,9 @@ const addBranchNameService = async (req) => {
       phone: phoneNumber,
       adminUserId,
       password: hashedPassword,
-      status: 1
+      status: 1,
+      noOfStaff: noOfStaff || 0, 
+      branchCode: branchCode || null
     });
 
     // remove sensitive fields from response
@@ -192,7 +194,9 @@ const addBranchNameService = async (req) => {
       address: newClinic.address,
       phone: newClinic.phone,
       status: newClinic.status,
-      adminUserId: newClinic.adminUserId
+      adminUserId: newClinic.adminUserId,
+      noOfStaff: noOfStaff || 0, 
+      branchCode: branchCode || null
     };
 
     // email template

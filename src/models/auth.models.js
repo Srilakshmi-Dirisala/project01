@@ -95,6 +95,16 @@ const registerSchema = new mongoose.Schema({
   otpExpiry: {
     type: Date,
     default: null
+  },
+
+  noOfStaff: {
+    type: Number,
+    unique: true
+  },
+
+  branchCode: {
+    type: String,
+    default: null
   }
 
 }, { timestamps: true });
