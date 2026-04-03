@@ -78,7 +78,7 @@ console.log("userName",user.name);
 };
 const registerServices = async (req) => {
     try {
-        const { email, password, role } = req.body;
+        const { email, password, role,name } = req.body;
 
         if (!email || !password) {
             return {
@@ -106,7 +106,8 @@ console.log("userRole",userRole);
         const user = new registerModel({
             email,
             password: hashedPassword,
-            role: userRole
+            role: userRole,
+            name: name || null
         });
 
         const savedUser = await user.save();
@@ -117,7 +118,8 @@ console.log("userRole",userRole);
             data: {
                 email: savedUser.email,
                 role: savedUser.role,
-                userId: savedUser._id
+                userId: savedUser._id,
+                name: savedUser.name
             }
         };
 
