@@ -5,6 +5,7 @@ const Clinic = require("../models/profileData.model");
 const sendMail = require("../../utilis/sendMail");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+const Document = require("../models/complianeDocus.models");
 const getDashBoardDocumentService = async (req) => {
   try {
 
@@ -35,20 +36,20 @@ const getDashBoardDocumentService = async (req) => {
     }
 
     //  Admin → documents of clinics assigned to them
-   else if (role === "admin") {
+    else if (role === "admin") {
 
-  const clinics = await Clinic.find({
-    adminUserId: userId,
-    status: 1
-  }).select("userId");
+      const clinics = await Clinic.find({
+        adminUserId: userId,
+        status: 1
+      }).select("userId");
 
-  // get userIds of clinics
-  const clinicUserIds = clinics.map(c => c.userId);
+      // get userIds of clinics
+      const clinicUserIds = clinics.map(c => c.userId);
 
-  query = {
-    userId: { $in: clinicUserIds }
-  };
-}
+      query = {
+        userId: { $in: clinicUserIds }
+      };
+    }
     else {
       return {
         status: 403,
@@ -78,11 +79,11 @@ const getDashBoardDocumentService = async (req) => {
       if (diffDays <= 0) {
         status = "Critical Expired";
         expiredCount++;
-      } 
+      }
       else if (diffDays <= 7) {
         status = "Expiring Soon";
         expiringSoonCount++;
-      } 
+      }
       else {
         activeCount++;
       }
@@ -145,7 +146,7 @@ const getDashBoardDocumentService = async (req) => {
 const addBranchNameService = async (req) => {
   try {
 
-    const { email, branchName, branchAddress, phoneNumber, adminUserId ,noOfStaff, branchCode} = req.body;
+    const { email, branchName, branchAddress, phoneNumber, adminUserId, noOfStaff, branchCode } = req.body;
 
     if (!email) {
       return {
@@ -181,7 +182,7 @@ const addBranchNameService = async (req) => {
       adminUserId,
       password: hashedPassword,
       status: 1,
-      noOfStaff: noOfStaff || 0, 
+      noOfStaff: noOfStaff || 0,
       branchCode: branchCode || null
     });
 
@@ -195,7 +196,7 @@ const addBranchNameService = async (req) => {
       phone: newClinic.phone,
       status: newClinic.status,
       adminUserId: newClinic.adminUserId,
-      noOfStaff: noOfStaff || 0, 
+      noOfStaff: noOfStaff || 0,
       branchCode: branchCode || null
     };
 
@@ -234,6 +235,146 @@ const addBranchNameService = async (req) => {
   }
 };
 
+
+
+const getUserManagementHospitalsService = async (req) => {
+  try {
+
+    const hospitals = await Register.find({ role: "hospital" })
+      .select("-password -resetOtp -otpExpiry")
+      .sort({ createdAt: -1 });
+
+    const result = [];
+
+    for (let i = 0; i < hospitals.length; i++) {
+      const hospital = hospitals[i];
+
+      //  Get Admin Name
+      let adminName = "-";
+      if (hospital.adminUserId) {
+        const admin = await Register.findById(hospital.adminUserId);
+        adminName = admin?.name || "-";
+      }
+
+      //  Branch Count (clinics under this hospital)
+      const branchCount = await Register.countDocuments({
+        role: "clinic",
+        adminUserId: hospital._id
+      });
+
+      //  Document Count
+      const documentCount = await Document.countDocuments({
+        hospitalId: hospital._id
+      });
+
+      //  Compliance Score (dummy for now)
+      const complianceScore = Math.floor(Math.random() * 40) + 60; // 60–100%
+
+      //  Status logic
+      let status = "Compliant";
+      if (complianceScore < 70) status = "Critical";
+      else if (complianceScore < 85) status = "Warning";
+
+      result.push({
+        sNo: i + 1,
+        hospitalId: hospital._id,
+        hospitalName: hospital.clinicName || hospital.name,
+        assignedAdmin: adminName,
+        branchCount: `${branchCount} branches`,
+        complianceScore: `${complianceScore}%`,
+        documents: `${documentCount} docs`,
+        status
+      });
+    }
+
+    return {
+      status: 200,
+      message: "Hospital dashboard data fetched successfully",
+      data: result
+    };
+
+  } catch (error) {
+    console.error("Hospital Dashboard Error:", error);
+
+    return {
+      status: 500,
+      message: "Internal server error",
+      data: []
+    };
+  }
+};
+
+
+const getUserManagementClinicsService = async (req) => {
+  try {
+
+    const clinics = await Register.find({ role: "clinic" })
+      .select("-password -resetOtp -otpExpiry")
+      .sort({ createdAt: -1 });
+
+    const result = [];
+
+    for (let i = 0; i < clinics.length; i++) {
+      const clinic = clinics[i];
+
+      //  Get Admin Name
+      let adminName = "-";
+
+      if (clinic.adminUserId) {
+        console.log("clinic.adminUserId",clinic.adminUserId);
+        
+        const admin = await Register.findById(clinic.adminUserId).select("name");
+        adminName = admin?.name || "-";
+      }
+
+      //  Branch Count (clinics under this hospital)
+      const branchCount = await Register.countDocuments({
+        role: "clinic",
+        adminUserId: clinics._id
+      });
+
+      //  Document Count
+      const documentCount = await Document.countDocuments({
+        clinicUserIds: clinics._id
+      });
+
+      //  Compliance Score (dummy for now)
+      const complianceScore = Math.floor(Math.random() * 40) + 60; // 60–100%
+
+      //  Status logic
+      let status = "Compliant";
+      if (complianceScore < 70) status = "Critical";
+      else if (complianceScore < 85) status = "Warning";
+
+      result.push({
+        sNo: i + 1,
+        clinicId: clinic._id,
+        clinicName: clinic.clinicName || clinic.name,
+        assignedAdmin: adminName,
+        branchCount: `${branchCount} branches`,
+        complianceScore: `${complianceScore}%`,
+        documents: `${documentCount} docs`,
+        status
+      });
+    }
+
+    return {
+      status: 200,
+      message: "Hospital dashboard data fetched successfully",
+      data: result
+    };
+
+  } catch (error) {
+    console.error("Hospital Dashboard Error:", error);
+
+    return {
+      status: 500,
+      message: "Internal server error",
+      data: []
+    };
+  }
+};
 module.exports = {
-  getDashBoardDocumentService,addBranchNameService
+  getDashBoardDocumentService, addBranchNameService, getUserManagementHospitalsService,
+  getUserManagementClinicsService
 };

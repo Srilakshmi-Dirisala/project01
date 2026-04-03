@@ -39,7 +39,7 @@ const registerSchema = new mongoose.Schema({
 
   role: {
     type: String,
-    enum: ["admin", "superAdmin", "clinic"],
+    enum: ["admin", "superAdmin", "clinic", "hospital"],
     default: "clinic"
   },
 

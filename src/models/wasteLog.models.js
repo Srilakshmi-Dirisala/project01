@@ -36,8 +36,8 @@ const wasteLogSchema = new mongoose.Schema(
 
     vendorCollected: {
       type: String,
-      enum: ["yes", "no"],
-      default: "yes"
+      enum: ["pending", "pickedup"],
+      default: "pending"
     },
 
     dateOfGeneration: {

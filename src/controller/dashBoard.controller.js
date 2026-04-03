@@ -1,6 +1,8 @@
 const {
   getDashBoardDocumentService,
-  addBranchNameService
+  addBranchNameService,
+  getUserManagementHospitalsService,
+  getUserManagementClinicsService
 } = require("../services/dashBoard.services");
 
 const { callService } = require("./callServices");
@@ -12,7 +14,18 @@ const getDashBoardDocumentController = async (req, res) => {
 const addBranchNameController = async (req, res) => {
   callService(addBranchNameService, req, res);
 };
+
+
+const getUserManagementHospitalsController = async (req, res) => {
+  callService(getUserManagementHospitalsService, req, res);
+};
+
+const getUserManagementClinicsController = async (req, res) => {
+  callService(getUserManagementClinicsService, req, res);
+};
 module.exports = {
  getDashBoardDocumentController,
- addBranchNameController
+ addBranchNameController,
+ getUserManagementHospitalsController,
+ getUserManagementClinicsController
 };
