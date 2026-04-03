@@ -1,6 +1,6 @@
 var express = require("express");
 var router = express.Router();
-const { getDashBoardDocumentController, addBranchNameController, getUserManagementHospitalsController, getUserManagementClinicsController } = require("../controller/dashBoard.controller");
+const { getDashBoardDocumentController, addBranchNameController, getUserManagementHospitalsController, getUserManagementClinicsController, getUseradminManagementDetailsController } = require("../controller/dashBoard.controller");
 const authMiddleware = require("../../middlewares/authMiddleware");
 router.get("/getDashBoardDocument",
      authMiddleware,
@@ -14,5 +14,7 @@ router.get("/getUserManagementHospitals",
 router.get("/getUserManagementClinics",
      // authMiddleware,
      getUserManagementClinicsController);
-
+router.get("/getUseradminManagementDetails",
+     // authMiddleware,
+     getUseradminManagementDetailsController);
 module.exports = router;

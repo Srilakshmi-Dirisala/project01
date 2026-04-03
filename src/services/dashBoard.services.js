@@ -374,7 +374,78 @@ const getUserManagementClinicsService = async (req) => {
     };
   }
 };
+
+
+
+const getUseradminManagementDetailsService = async (req) => {
+  try {
+
+    // Get all admins
+    const admins = await Register.find({ role: "admin" })
+      .select("-password -resetOtp -otpExpiry")
+      .sort({ createdAt: -1 });
+
+    const result = [];
+
+    for (let i = 0; i < admins.length; i++) {
+      const admin = admins[i];
+
+      //  Hospital Count (Clinics under this admin)
+      const hospitalCount = await Register.countDocuments({
+        role: "clinic",
+        adminUserId: admin._id
+      });
+
+      //  Branch Count (if you have sub-branches under clinics)
+      const branchCount = await Register.countDocuments({
+        role: "branch", // change if different in your DB
+        adminUserId: admin._id
+      });
+
+      //  Document Count
+      const documentCount = await Document.countDocuments({
+        adminUserId: admin._id
+      });
+
+      //  Compliance Score (dummy logic)
+      const complianceScore = Math.floor(Math.random() * 40) + 60;
+
+      //  Status Logic
+      let status = "Compliant";
+      if (complianceScore < 70) status = "Critical";
+      else if (complianceScore < 85) status = "Warning";
+
+      result.push({
+        sNo: i + 1,
+        adminId: admin._id,
+        adminName: admin.name,
+        email: admin.email,
+
+        hospitalCount: `${hospitalCount} hospitals`,
+        branchCount: `${branchCount} branches`,
+        complianceScore: `${complianceScore}%`,
+        documents: `${documentCount} docs`,
+        status
+      });
+    }
+
+    return {
+      status: 200,
+      message: "Admin dashboard data fetched successfully",
+      data: result
+    };
+
+  } catch (error) {
+    console.error("Admin Dashboard Error:", error);
+
+    return {
+      status: 500,
+      message: "Internal server error",
+      data: []
+    };
+  }
+};
 module.exports = {
   getDashBoardDocumentService, addBranchNameService, getUserManagementHospitalsService,
-  getUserManagementClinicsService
+  getUserManagementClinicsService,getUseradminManagementDetailsService
 };
